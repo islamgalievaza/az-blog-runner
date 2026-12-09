@@ -1,4 +1,5 @@
 # Запускатель завода блога: каждые 5 минут берёт закрытый репо и крутит один круг (~4,5 мин).
+# Каждый круг в конце сам запускает следующий (расписание GitHub ненадёжно); подстраховка — Мак раз в час и cron.
 # Кода и данных здесь нет: всё в закрытом az-blog-factory, журнал — там же.
 name: run
 on:
@@ -6,7 +7,7 @@ on:
     - cron: "1-59/5 * * * *"
   workflow_dispatch:
 concurrency: {group: run, cancel-in-progress: false}
-permissions: {contents: read}
+permissions: {contents: read, actions: write}
 jobs:
   run:
     runs-on: ubuntu-latest
@@ -22,3 +23,10 @@ jobs:
         run: |
           git clone -q "https://x-access-token:${GH_PAT}@github.com/islamgalievaza/az-blog-factory.git" f > /dev/null 2>&1
           bash f/tools/cloud_run.sh
+      - name: Следующий круг
+        if: always()
+        env:
+          GH_PAT: ${{ secrets.GH_PAT }}
+        run: |
+          curl -s -o /dev/null -w "следующий круг: %{http_code}\n" -X POST -H "Authorization: Bearer ${GH_PAT}" -H "Accept: application/vnd.github+json" \
+            https://api.github.com/repos/islamgalievaza/az-blog-runner/actions/workflows/run.yml/dispatches -d '{"ref":"main"}'
