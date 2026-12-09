@@ -1,0 +1,16 @@
+# GitHub выключает расписание в открытом репо после 60 дней без изменений — раз в неделю отмечаемся.
+name: keepalive
+on:
+  schedule:
+    - cron: "17 3 * * 1"
+  workflow_dispatch:
+permissions: {contents: write}
+jobs:
+  keep:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          date -u +%F > .keepalive
+          git add .keepalive
+          git -c user.name=keepalive -c user.email=keepalive@users.noreply.github.com commit -q -m "keepalive" && git push -q || true
