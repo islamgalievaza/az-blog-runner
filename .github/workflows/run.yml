@@ -1,0 +1,24 @@
+# Запускатель завода блога: каждые 5 минут берёт закрытый репо и крутит один круг (~4,5 мин).
+# Кода и данных здесь нет: всё в закрытом az-blog-factory, журнал — там же.
+name: run
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+concurrency: {group: run, cancel-in-progress: false}
+permissions: {contents: read}
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Круг
+        env:
+          GH_PAT: ${{ secrets.GH_PAT }}
+          META: ${{ secrets.AZBLOG_META_KEY }}
+          TGK: ${{ secrets.AZBLOG_TG_KEY }}
+          YTC: ${{ secrets.AZBLOG_YT_CLIENT }}
+          YTT: ${{ secrets.AZBLOG_YT_TOKEN }}
+        run: |
+          git clone -q "https://x-access-token:${GH_PAT}@github.com/islamgalievaza/az-blog-factory.git" f > /dev/null 2>&1
+          bash f/tools/cloud_run.sh
